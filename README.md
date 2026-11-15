@@ -245,6 +245,23 @@ Les valeurs par défaut dépendent de chaque endpoint et sont visibles dans les 
 
 ## Gestion des erreurs
 
+## Tests et qualité
+
+Le projet utilise le profil `test` et une base H2 mémoire dédiée. Les tests sont organisés par couche dans `src/test/java/ma/atlasrh` : services Mockito, controllers MVC, repositories JPA et intégration.
+
+```powershell
+.\mvnw.cmd test
+.\mvnw.cmd verify
+Start-Process target/site/jacoco/index.html
+docker compose -f docker-compose.sonar.yml up -d
+$env:SONAR_TOKEN = "<token-local>"
+.\mvnw.cmd verify sonar:sonar -Dsonar.token=$env:SONAR_TOKEN
+```
+
+Le seuil JaCoCo global est fixé à 80 % sur les lignes du code métier retenu. Sont exclus uniquement la classe de démarrage, la configuration, les DTO, les entités et les mappers MapStruct générés : ces classes sont déclaratives ou générées et ne portent pas de décision métier. Le rapport détaillé et les chiffres du dernier passage sont dans [docs/rapport-tests-qualite.md](docs/rapport-tests-qualite.md).
+
+![Couverture JaCoCo](https://img.shields.io/badge/coverage-JaCoCo%20%3E%3D%2080%25-brightgreen)
+
 ~~~GlobalExceptionHandler~~~ centralise les erreurs et retourne un objet JSON homogène contenant notamment :
 
 ~~~json

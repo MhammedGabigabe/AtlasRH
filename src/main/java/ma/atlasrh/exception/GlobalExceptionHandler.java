@@ -20,7 +20,6 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Traduit les exceptions de l'application en réponses JSON homogènes.
@@ -61,14 +60,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex,
                                                           HttpServletRequest request) {
-        Map<String, String> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
-                .collect(Collectors.toMap(
-                        FieldError::getField,
-                        fieldError -> fieldError.getDefaultMessage() == null
-                                ? "Valeur invalide"
-                                : fieldError.getDefaultMessage(),
-                        (existing, replacement) -> existing,
-                        LinkedHashMap::new));
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            String message = fieldError.getDefaultMessage();
+            if (message == null) {
+                message = "Valeur invalide";
+            }
+
+            if (!fieldErrors.containsKey(fieldError.getField())) {
+                fieldErrors.put(fieldError.getField(), message);
+            }
+        }
 
         log.warn("Validation échouée : {}", fieldErrors);
         return buildError(HttpStatus.BAD_REQUEST, "Les données envoyées sont invalides.", request, fieldErrors);
@@ -110,26 +113,45 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidDataAccessApiUsageException.class)
     public ResponseEntity<ErrorResponse> handleInvalidDataAccessApiUsage(InvalidDataAccessApiUsageException ex,
                                                                          HttpServletRequest request) {
-        // Hibernate 7 signale un attribut de tri inconnu via PathElementException
-        // (et non plus PropertyReferenceException comme avec les versions précédentes).
-        Throwable cause = ex;
-        while (cause != null && !(cause instanceof PathElementException)) {
-            cause = cause.getCause();
-        }
-        if (cause != null) {
-            String message = "Le champ de tri demandé n'existe pas.";
-            String causeMessage = cause.getMessage();
-            if (causeMessage != null) {
-                int start = causeMessage.indexOf('\'');
-                int end = causeMessage.indexOf('\'', start + 1);
-                if (start >= 0 && end > start) {
-                    message = "Le champ de tri '" + causeMessage.substring(start + 1, end) + "' n'existe pas.";
-                }
-            }
+        PathElementException pathException = findPathElementException(ex);
+        if (pathException != null) {
+            String message = buildUnknownSortMessage(pathException);
             log.warn(message);
             return buildError(HttpStatus.BAD_REQUEST, message, request, null);
         }
         return handleUnexpectedException(ex, request);
+    }
+
+    private PathElementException findPathElementException(Throwable exception) {
+        Throwable current = exception;
+
+        while (current != null) {
+            if (current instanceof PathElementException pathException) {
+                return pathException;
+            }
+            current = current.getCause();
+        }
+
+        return null;
+    }
+
+    private String buildUnknownSortMessage(PathElementException exception) {
+        String defaultMessage = "Le champ de tri demandé n'existe pas.";
+        String exceptionMessage = exception.getMessage();
+
+        if (exceptionMessage == null) {
+            return defaultMessage;
+        }
+
+        int firstQuote = exceptionMessage.indexOf('\'');
+        int secondQuote = exceptionMessage.indexOf('\'', firstQuote + 1);
+
+        if (firstQuote >= 0 && secondQuote > firstQuote) {
+            String propertyName = exceptionMessage.substring(firstQuote + 1, secondQuote);
+            return "Le champ de tri '" + propertyName + "' n'existe pas.";
+        }
+
+        return defaultMessage;
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

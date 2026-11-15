@@ -1,8 +1,5 @@
 databaseChangeLog:
 
-  # ---------------------------------------------------------------
-  # Table department
-  # ---------------------------------------------------------------
   - changeSet:
       id: 001-01-create-department
       author: gabi
@@ -31,9 +28,7 @@ databaseChangeLog:
             columnNames: name
             constraintName: uk_department_name
 
-  # ---------------------------------------------------------------
-  # Table employee
-  # ---------------------------------------------------------------
+
   - changeSet:
       id: 001-02-create-employee
       author: gabi
@@ -108,9 +103,7 @@ databaseChangeLog:
             referencedColumnNames: id
             constraintName: fk_employee_manager
 
-  # ---------------------------------------------------------------
-  # Table contract
-  # ---------------------------------------------------------------
+
   - changeSet:
       id: 001-03-create-contract
       author: gabi
@@ -161,9 +154,7 @@ databaseChangeLog:
             referencedColumnNames: id
             constraintName: fk_contract_employee
 
-  # ---------------------------------------------------------------
-  # Table leave_type
-  # ---------------------------------------------------------------
+
   - changeSet:
       id: 001-04-create-leave-type
       author: gabi
@@ -194,9 +185,7 @@ databaseChangeLog:
             columnNames: name
             constraintName: uk_leave_type_name
 
-  # ---------------------------------------------------------------
-  # Table leave_request
-  # ---------------------------------------------------------------
+
   - changeSet:
       id: 001-05-create-leave-request
       author: gabi

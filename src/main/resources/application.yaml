@@ -22,3 +22,4 @@ server:
 logging:
   level:
     ma.atlasrh: DEBUG
+            
