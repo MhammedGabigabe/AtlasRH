@@ -3,7 +3,7 @@ spring:
     name: atlasrh
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/atlasrh}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/atlasrh}
     username: ${DB_USER:atlasrh}
     password: ${DB_PASSWORD:atlasrh}
 

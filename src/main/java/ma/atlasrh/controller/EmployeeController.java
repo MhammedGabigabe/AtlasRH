@@ -9,6 +9,7 @@ import ma.atlasrh.dto.response.EmployeeSeniorityResponse;
 import ma.atlasrh.service.EmployeeService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -62,12 +63,13 @@ public class EmployeeController {
     public Page<EmployeeResponse> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long departmentId,
-            @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
         return employeeService.search(search, departmentId, pageable);
     }
 
     @GetMapping("/me/seniority")
-    @Operation(summary = "Consulter mon ancienneté")
+    @Operation(summary = "Consulter mon ancienneté",
+            description = "Retourne l'ancienneté de l'employé identifié par l'en-tête X-Employee-Id, en années et en mois.")
     public EmployeeSeniorityResponse getMySeniority(
             @RequestHeader("X-Employee-Id") Long employeeId) {
         return employeeService.getMySeniority(employeeId);
@@ -78,7 +80,7 @@ public class EmployeeController {
             description = "Retourne les employés dont le manager est l'employé indiqué (404 si le manager n'existe pas).")
     public Page<EmployeeResponse> getTeam(
             @PathVariable Long id,
-            @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
         return employeeService.getTeam(id, pageable);
     }
 }

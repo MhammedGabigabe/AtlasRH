@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,7 +53,7 @@ public class LeaveRequestController {
     public Page<LeaveRequestResponse> findMine(
             @RequestHeader("X-Employee-Id") Long employeeId,
             @RequestParam(required = false) LeaveRequestStatus status,
-            @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC)
+            @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return leaveRequestService.findMine(employeeId, status, pageable);
     }
@@ -62,7 +63,7 @@ public class LeaveRequestController {
             description = "Retourne uniquement les demandes EN_ATTENTE des employés rattachés au manager identifié par X-Employee-Id.")
     public Page<LeaveRequestResponse> findPendingTeam(
             @RequestHeader("X-Employee-Id") Long managerId,
-            @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC)
+            @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC)
             Pageable pageable) {
         return leaveRequestService.findPendingTeam(managerId, pageable);
     }

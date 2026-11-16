@@ -8,10 +8,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,5 +46,24 @@ class EmployeeControllerTest {
 
     @Test void shouldReturnBadRequestWhenRequiredHeaderIsMissing() throws Exception {
         mvc.perform(get("/api/employees/me/seniority")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test void shouldBindPageableQueryParametersForSearch() throws Exception {
+        EmployeeResponse employee = new EmployeeResponse(1L, "E1", "Nom", "Prenom", "e@test.ma", "Dev",
+                LocalDate.of(2020, 1, 1), 1L, "IT", null);
+        when(service.search(isNull(), isNull(), org.mockito.ArgumentMatchers.any(Pageable.class)))
+                .thenReturn(new PageImpl<>(java.util.List.of(employee), org.springframework.data.domain.PageRequest.of(1, 3), 4));
+
+        mvc.perform(get("/api/employees?page=1&size=3&sort=lastName,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(1))
+                .andExpect(jsonPath("$.size").value(3))
+                .andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.content[0].lastName").value("Nom"));
+
+        verify(service, times(1)).search(isNull(), isNull(),
+                org.mockito.ArgumentMatchers.argThat(pageable -> pageable.getPageNumber() == 1
+                        && pageable.getPageSize() == 3
+                        && pageable.getSort().getOrderFor("lastName").isAscending()));
     }
 }
