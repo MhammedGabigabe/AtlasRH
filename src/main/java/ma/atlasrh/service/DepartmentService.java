@@ -97,4 +97,6 @@ public class DepartmentService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Département introuvable avec l'id " + id + "."));
     }
+
+
 }

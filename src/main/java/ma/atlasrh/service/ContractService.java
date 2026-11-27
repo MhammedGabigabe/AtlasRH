@@ -2,6 +2,7 @@ package ma.atlasrh.service;
 
 import ma.atlasrh.dto.request.ContractRequest;
 import ma.atlasrh.dto.response.ContractResponse;
+import ma.atlasrh.dto.response.DepartmentResponse;
 import ma.atlasrh.entity.Contract;
 import ma.atlasrh.entity.Employee;
 import ma.atlasrh.enums.ContractStatus;
@@ -17,8 +18,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ContractService {
@@ -107,5 +111,16 @@ public class ContractService {
         return contractRepository.findById(contractId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Contrat introuvable avec l'id " + contractId + "."));
+    }
+
+    public Map<String, BigDecimal> getGrandSalaiByDep(){
+        return contractRepository.findAll().stream()
+                .filter(contract -> contract.getStatus() == ContractStatus.EN_COURS)
+                .collect(Collectors.toMap(
+                        contract -> contract.getEmployee().getDepartment().getName(),
+                        Contract::getGrossSalary,
+                        BigDecimal::max
+                ));
+
     }
 }
