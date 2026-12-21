@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import ma.atlasrh.enums.Role;
 
 import java.time.LocalDate;
-
+ 
 @Entity
 @Table(name = "employee")
 public class Employee {
@@ -136,7 +136,7 @@ public class Employee {
 
     public void setDepartment(Department department) {
         this.department = department;
-    }
+    } 
 
     public Employee getManager() {
         return manager;
