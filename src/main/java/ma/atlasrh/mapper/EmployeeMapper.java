@@ -11,11 +11,15 @@ import org.mapstruct.MappingTarget;
 public interface EmployeeMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "role", ignore = true)
     @Mapping(target = "department", ignore = true)
     @Mapping(target = "manager", ignore = true)
     Employee toEntity(EmployeeRequest request);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "role", ignore = true)
     @Mapping(target = "department", ignore = true)
     @Mapping(target = "manager", ignore = true)
     void updateEntity(EmployeeRequest request, @MappingTarget Employee employee);
