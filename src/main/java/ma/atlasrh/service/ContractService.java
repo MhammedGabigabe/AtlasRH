@@ -2,6 +2,7 @@ package ma.atlasrh.service;
 
 import ma.atlasrh.dto.request.ContractRequest;
 import ma.atlasrh.dto.response.ContractResponse;
+import ma.atlasrh.dto.response.DepartmentResponse;
 import ma.atlasrh.entity.Contract;
 import ma.atlasrh.entity.Employee;
 import ma.atlasrh.enums.ContractStatus;

@@ -5,9 +5,3 @@ databaseChangeLog:
   - include:
       file: changes/002-demo-data.yaml
       relativeToChangelogFile: true
-  - include:
-      file: changes/003-add-employee-password.yaml
-      relativeToChangelogFile: true
-  - include:
-      file: changes/004-add-employee-role.yaml
-      relativeToChangelogFile: true

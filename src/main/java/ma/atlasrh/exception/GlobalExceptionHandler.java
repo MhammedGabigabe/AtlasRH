@@ -10,7 +10,6 @@ import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,7 +21,9 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-
+/**
+ * Traduit les exceptions de l'application en réponses JSON homogènes.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -54,15 +55,6 @@ public class GlobalExceptionHandler {
                                                           HttpServletRequest request) {
         log.warn("Requête invalide : {}", ex.getMessage());
         return buildError(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
-    }
-
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex,
-                                                              HttpServletRequest request) {
-        log.warn("Accès non authentifié à {}", request.getRequestURI());
-        return buildError(HttpStatus.UNAUTHORIZED,
-                "Authentification requise : token manquant ou invalide.",
-                request, null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
