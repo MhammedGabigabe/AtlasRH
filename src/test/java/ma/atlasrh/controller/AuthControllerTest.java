@@ -1,14 +1,17 @@
 package ma.atlasrh.controller;
 
+import ma.atlasrh.config.SecurityConfig;
 import ma.atlasrh.dto.request.RegisterRequest;
 import ma.atlasrh.dto.response.RegisterResponse;
 import ma.atlasrh.enums.Role;
 import ma.atlasrh.exception.DuplicateResourceException;
+import ma.atlasrh.security.JsonAuthenticationEntryPoint;
 import ma.atlasrh.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +23,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 
 @WebMvcTest(AuthController.class)
+@Import({SecurityConfig.class, JsonAuthenticationEntryPoint.class})
 class AuthControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean AuthService service;
