@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  build-test-docker:
+  build-test:
+    name: Build and Test (CI)
     runs-on: ubuntu-latest
 
     steps:
@@ -28,6 +29,15 @@ jobs:
         run: |
           chmod +x ./mvnw
           ./mvnw clean verify
+
+  publish-docker:
+    name: Publish to Docker Hub (CD)
+    needs: build-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
 
       - name: Build Docker image
         run: docker build --tag atlasrh:${{ github.sha }} .
