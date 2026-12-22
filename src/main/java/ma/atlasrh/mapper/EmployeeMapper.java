@@ -1,6 +1,8 @@
 package ma.atlasrh.mapper;
 
 import ma.atlasrh.dto.request.EmployeeRequest;
+import ma.atlasrh.dto.request.RegisterRequest;
+import ma.atlasrh.dto.response.RegisterResponse;
 import ma.atlasrh.dto.response.EmployeeResponse;
 import ma.atlasrh.entity.Employee;
 import org.mapstruct.Mapper;
@@ -11,11 +13,24 @@ import org.mapstruct.MappingTarget;
 public interface EmployeeMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "role", ignore = true)
+    @Mapping(target = "department", ignore = true)
+    @Mapping(target = "manager", ignore = true)
+    Employee fromRegistration(RegisterRequest request);
+
+    RegisterResponse toRegisterResponse(Employee employee);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "role", ignore = true)
     @Mapping(target = "department", ignore = true)
     @Mapping(target = "manager", ignore = true)
     Employee toEntity(EmployeeRequest request);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "role", ignore = true)
     @Mapping(target = "department", ignore = true)
     @Mapping(target = "manager", ignore = true)
     void updateEntity(EmployeeRequest request, @MappingTarget Employee employee);

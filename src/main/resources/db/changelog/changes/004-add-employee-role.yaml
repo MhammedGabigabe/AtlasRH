@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-01-add-employee-role
+      author: gabi
+      changes:
+        - addColumn:
+            tableName: employee
+            columns:
+              - column:
+                  name: role
+                  type: VARCHAR(20)
+                  remarks: Employee role
