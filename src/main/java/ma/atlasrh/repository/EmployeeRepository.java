@@ -13,6 +13,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
     boolean existsByMatriculeAndIdNot(String matricule, Long id);
 
     boolean existsByEmailAndIdNot(String email, Long id);
