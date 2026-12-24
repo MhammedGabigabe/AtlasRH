@@ -16,6 +16,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -57,9 +58,10 @@ public class LeaveRequestController {
         }
 
         @GetMapping("/team/pending")
+        @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
         @Operation(summary = "Consulter les demandes en attente de mon équipe", description = "Retourne uniquement les demandes EN_ATTENTE des employés rattachés au manager identifié par X-Employee-Id.")
         public Page<LeaveRequestResponse> findPendingTeam(
-                        @RequestHeader("X-Employee-Id") Long managerId,
+                        @AuthenticationPrincipal(expression = "id") Long managerId,
                         @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
                 return leaveRequestService.findPendingTeam(managerId, pageable);
         }
