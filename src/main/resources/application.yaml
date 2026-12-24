@@ -3,9 +3,9 @@ spring:
     name: atlasrh
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/atlasrh}
-    username: ${DB_USER:atlasrh}
-    password: ${DB_PASSWORD:atlasrh}
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -17,7 +17,7 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 atlasrh:
   jwt:

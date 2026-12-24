@@ -11,3 +11,7 @@ HELP.md
 docker-compose.yml
 Dockerfile
 .dockerignore
+
+# Environment variables and secrets
+.env
+.env.*

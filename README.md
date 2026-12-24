@@ -168,30 +168,71 @@ Sous Windows, les commandes équivalentes utilisent ~~~mvnw.cmd~~~ :
 .\mvnw.cmd spring-boot:run
 ~~~
 
-L’API est disponible sur http://localhost:8080.
+L’API est disponible sur http://localhost:8081.
 
 ### Avec Docker Compose
 
-Le fichier ~~~docker-compose.yml~~~ démarre PostgreSQL et l’application avec une configuration cohérente entre les deux conteneurs :
 
-~~~bash
-docker compose up --build
-~~~
+Docker Compose permet de démarrer PostgreSQL et l'application AtlasRH.
 
-Arrêter les services :
+**1. Préparer les variables d'environnement**
 
-~~~bash
+Copier le fichier d'exemple :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Modifier ensuite le fichier `.env` pour définir les paramètres locaux, notamment le mot de passe PostgreSQL.
+
+Le fichier `.env` contient des informations sensibles. Il ne doit jamais être ajouté au dépôt Git.
+
+**2. Vérifier la configuration**
+
+```powershell
+docker compose config --quiet
+```
+
+**3. Construire et démarrer les services**
+
+```powershell
+docker compose up -d --build
+```
+
+**4. Vérifier l'état des conteneurs**
+
+```powershell
+docker compose ps
+```
+
+**5. Consulter les logs**
+
+```powershell
+docker compose logs -f app
+docker compose logs -f db
+```
+
+**6. Tester l'accès à l'API**
+
+```powershell
+curl.exe -i http://localhost:8081/api/departments
+```
+
+Une réponse HTTP 401 peut indiquer que l'application est accessible, mais que la requête nécessite une authentification.
+
+**7. Arrêter les services**
+
+```powershell
 docker compose down
-~~~
+```
 
-Les données PostgreSQL sont conservées dans le volume Docker ~~~atlasrh-db-data~~~.
-
+Les données PostgreSQL sont conservées dans le volume Docker `atlasrh-db-data`. L'arrêt des services avec `docker compose down` ne supprime pas ce volume.
 ## Documentation API
 
 Après le démarrage de l’application :
 
-- Swagger UI : [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
-- Spécification OpenAPI JSON : [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+- Swagger UI : [http://localhost:8081/swagger-ui/index.html](http://localhost:8081/swagger-ui/index.html)
+- Spécification OpenAPI JSON : [http://localhost:8081/v3/api-docs](http://localhost:8081/v3/api-docs)
 
 ## Endpoints REST
 
