@@ -26,6 +26,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/atlasrh
       DB_USER: atlasrh
       DB_PASSWORD: atlasrh
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:-}
+      JWT_TTL: ${JWT_TTL:-15m}
     ports:
       - "8080:8080"
 

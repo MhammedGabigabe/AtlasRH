@@ -14,3 +14,8 @@ spring:
       mode: never
 server:
   port: 0
+
+atlasrh:
+  jwt:
+    secret: ${random.value}${random.value}
+    ttl: 15m
