@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import ma.atlasrh.dto.request.EmployeeRequest;
+import ma.atlasrh.dto.request.EmployeeProfileUpdateRequest;
 import ma.atlasrh.dto.response.EmployeeResponse;
 import ma.atlasrh.dto.response.EmployeeSeniorityResponse;
 import ma.atlasrh.service.EmployeeService;
@@ -44,8 +45,8 @@ public class EmployeeController {
     @PutMapping("/me")
     @Operation(summary = "Modifier un employé", description = "Met à jour un employé. Un employé ne peut pas être son propre manager (400). Matricule et e-mail restent uniques (409).")
     public EmployeeResponse update(@AuthenticationPrincipal(expression = "id") Long authenticatedEmployeeId,
-            @Valid @RequestBody EmployeeRequest request) {
-        return employeeService.update(authenticatedEmployeeId, request);
+            @Valid @RequestBody EmployeeProfileUpdateRequest request) {
+        return employeeService.updateProfile(authenticatedEmployeeId, request);
     }
 
     @GetMapping("/{id}")
