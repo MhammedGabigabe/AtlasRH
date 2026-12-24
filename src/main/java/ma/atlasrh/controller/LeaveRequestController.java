@@ -50,7 +50,7 @@ public class LeaveRequestController {
         @GetMapping("/me")
         @Operation(summary = "Consulter mes demandes de congé", description = "Retourne uniquement les demandes de l'employé identifié par X-Employee-Id, avec un filtre optionnel par statut.")
         public Page<LeaveRequestResponse> findMine(
-                        @RequestHeader("X-Employee-Id") Long employeeId,
+                        @AuthenticationPrincipal(expression = "id") Long employeeId,
                         @RequestParam(required = false) LeaveRequestStatus status,
                         @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
                 return leaveRequestService.findMine(employeeId, status, pageable);
