@@ -1,11 +1,14 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
+
   application:
     name: atlasrh
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/atlasrh}
-    username: ${DB_USER:atlasrh}
-    password: ${DB_PASSWORD:atlasrh}
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -21,8 +24,8 @@ server:
 
 atlasrh:
   jwt:
-    secret: ${JWT_SECRET_BASE64:}
-    ttl: ${JWT_TTL:15m}
+    secret: ${JWT_SECRET_BASE64}
+    ttl: ${JWT_TTL}
 
 logging:
   level:
