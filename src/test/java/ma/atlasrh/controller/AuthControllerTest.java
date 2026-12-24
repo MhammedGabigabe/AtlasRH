@@ -1,7 +1,9 @@
 package ma.atlasrh.controller;
 
 import ma.atlasrh.config.SecurityConfig;
+import ma.atlasrh.dto.request.LoginRequest;
 import ma.atlasrh.dto.request.RegisterRequest;
+import ma.atlasrh.dto.response.LoginResponse;
 import ma.atlasrh.dto.response.RegisterResponse;
 import ma.atlasrh.enums.Role;
 import ma.atlasrh.exception.DuplicateResourceException;
@@ -12,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +32,48 @@ class AuthControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean AuthService service;
     @MockitoBean JwtDecoder jwtDecoder;
+
+    @Test
+    void loginReturnsOnlyTokenAndType() throws Exception {
+        when(service.login(new LoginRequest("aya@example.org", "example")))
+                .thenReturn(new LoginResponse("jwt", "Bearer"));
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content("""
+                                {"email":" AYA@example.org ","password":"example"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.hash").doesNotExist())
+                .andExpect(content().string(not(containsString("example"))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"email\":\"invalid\",\"password\":\"example\"}",
+            "{\"email\":\"aya@example.org\"}",
+            "{\"password\":\"example\"}",
+            "{\"email\":\"aya@example.org\",\"password\":\"   \"}"
+    })
+    void rejectsInvalidLogin(String body) throws Exception {
+        mvc.perform(post("/api/auth/login").contentType("application/json").content(body))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"unknown@example.org", "aya@example.org"})
+    void hidesReasonForLoginFailure(String email) throws Exception {
+        when(service.login(any())).thenThrow(new BadCredentialsException("internal detail"));
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content("""
+                                {"email":"%s","password":"incorrect"}
+                                """.formatted(email)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Identifiants incorrects."))
+                .andExpect(jsonPath("$.token").doesNotExist());
+    }
 
     private static final String BODY = """
             {"matricule":"AV41-A","lastName":"Test","firstName":"Aya",
