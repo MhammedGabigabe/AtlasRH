@@ -41,7 +41,7 @@ public class EmployeeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/me")
     @Operation(summary = "Modifier un employé", description = "Met à jour un employé. Un employé ne peut pas être son propre manager (400). Matricule et e-mail restent uniques (409).")
     public EmployeeResponse update(@AuthenticationPrincipal(expression = "id") Long authenticatedEmployeeId,
             @Valid @RequestBody EmployeeRequest request) {
