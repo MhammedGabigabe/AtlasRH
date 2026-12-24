@@ -1,5 +1,6 @@
 package ma.atlasrh.service;
 
+import ma.atlasrh.dto.request.LoginRequest;
 import ma.atlasrh.dto.request.RegisterRequest;
 import ma.atlasrh.dto.response.RegisterResponse;
 import ma.atlasrh.entity.Department;
@@ -10,12 +11,15 @@ import ma.atlasrh.exception.DuplicateResourceException;
 import ma.atlasrh.mapper.EmployeeMapper;
 import ma.atlasrh.repository.DepartmentRepository;
 import ma.atlasrh.repository.EmployeeRepository;
+import ma.atlasrh.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
@@ -29,9 +33,45 @@ class AuthServiceImplTest {
     @Mock EmployeeRepository employees;
     @Mock DepartmentRepository departments;
     @Mock PasswordEncoder encoder;
+    @Mock JwtService jwtService;
 
     private AuthService service() {
-        return new AuthServiceImpl(employees, departments, Mappers.getMapper(EmployeeMapper.class), encoder);
+        return new AuthServiceImpl(employees, departments, Mappers.getMapper(EmployeeMapper.class), encoder, jwtService);
+    }
+
+    @Test
+    void loginVerifiesBcryptBeforeIssuingToken() {
+        var bcrypt = new BCryptPasswordEncoder();
+        var employee = new Employee();
+        employee.setPassword(bcrypt.encode("Inscription41!"));
+        when(employees.findByEmailIgnoreCase("aya41@example.org")).thenReturn(Optional.of(employee));
+        when(jwtService.generateToken(employee)).thenReturn("jwt");
+        var auth = new AuthServiceImpl(employees, departments, Mappers.getMapper(EmployeeMapper.class), bcrypt, jwtService);
+
+        assertThrows(BadCredentialsException.class, () ->
+                auth.login(new LoginRequest("aya41@example.org", "incorrect")));
+        verifyNoInteractions(jwtService);
+        var response = auth.login(new LoginRequest("  AYA41@example.org ", "Inscription41!"));
+        assertEquals("jwt", response.token());
+        assertEquals("Bearer", response.tokenType());
+        verify(jwtService).generateToken(employee);
+    }
+
+    @Test
+    void unknownEmailStillChecksPasswordAndNeverIssuesToken() {
+        when(employees.findByEmailIgnoreCase("unknown@example.org")).thenReturn(Optional.empty());
+        when(encoder.encode(anyString())).thenReturn("dummy");
+        assertThrows(BadCredentialsException.class, () ->
+                service().login(new LoginRequest("unknown@example.org", "incorrect")));
+        verify(encoder).matches("incorrect", "dummy");
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void loginRejectsPasswordsOverBcryptByteLimit() {
+        assertThrows(BadRequestException.class, () ->
+                service().login(new LoginRequest("aya41@example.org", "é".repeat(37))));
+        verifyNoInteractions(employees, encoder, jwtService);
     }
 
     private RegisterRequest request(String password) {
