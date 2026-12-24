@@ -1,6 +1,7 @@
 package ma.atlasrh.service;
 
 import ma.atlasrh.dto.request.EmployeeRequest;
+import ma.atlasrh.dto.request.EmployeeProfileUpdateRequest;
 import ma.atlasrh.dto.response.EmployeeResponse;
 import ma.atlasrh.dto.response.EmployeeSeniorityResponse;
 import ma.atlasrh.entity.Department;
@@ -78,6 +79,16 @@ public class EmployeeService {
         log.info("Employé {} mis à jour", savedEmployee.getId());
 
         return employeeMapper.toResponse(savedEmployee);
+    }
+
+    @Transactional
+    public EmployeeResponse updateProfile(Long id, EmployeeProfileUpdateRequest request) {
+        Employee employee = findEmployee(id);
+        checkDuplicateEmail(request.email(), id);
+        employee.setLastName(request.lastName());
+        employee.setFirstName(request.firstName());
+        employee.setEmail(request.email());
+        return employeeMapper.toResponse(employeeRepository.save(employee));
     }
 
     @Transactional(readOnly = true)
