@@ -14,6 +14,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,6 +37,7 @@ public class EmployeeController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('RH')")
     @Operation(summary = "Créer un employé", description = "Crée un employé rattaché à un département existant. Le matricule et l'e-mail doivent être uniques (409).")
     public ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request) {
         EmployeeResponse response = employeeService.create(request);
@@ -50,12 +52,14 @@ public class EmployeeController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
     @Operation(summary = "Consulter un employé", description = "Retourne le détail d'un employé (404 s'il n'existe pas).")
     public EmployeeResponse getById(@PathVariable Long id) {
         return employeeService.getById(id);
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     @Operation(summary = "Rechercher des employés", description = "Recherche paginée sur le nom ou le prénom (insensible à la casse), avec un filtre optionnel par département.")
     public Page<EmployeeResponse> search(
             @RequestParam(required = false) String search,
@@ -65,13 +69,15 @@ public class EmployeeController {
     }
 
     @GetMapping("/me/seniority")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
     @Operation(summary = "Consulter mon ancienneté", description = "Retourne l'ancienneté de l'employé identifié par l'en-tête X-Employee-Id, en années et en mois.")
     public EmployeeSeniorityResponse getMySeniority(
             @AuthenticationPrincipal(expression = "id") Long employeeId) {
         return employeeService.getMySeniority(employeeId);
     }
 
-    @GetMapping("/{id}/team")
+    @GetMapping("/me/team")
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     @Operation(summary = "Consulter l'équipe d'un manager", description = "Retourne les employés dont le manager est l'employé indiqué (404 si le manager n'existe pas).")
     public Page<EmployeeResponse> getTeam(
             @AuthenticationPrincipal(expression = "id") Long managerId,
