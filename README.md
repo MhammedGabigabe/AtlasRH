@@ -24,7 +24,7 @@ Les fonctionnalités actuellement implémentées sont les suivantes :
 - consultation du solde calculé pour chaque type de congé ;
 - gestion centralisée des erreurs et validation des données entrantes.
 
-L’identification de l’employé ou du manager pour les fonctionnalités concernées est réalisée par l’en-tête HTTP ~~~X-Employee-Id~~~. Le projet ne configure pas Spring Security ni JWT.
+Spring Security authentifie les requêtes protégées avec un JWT. Certains contrôleurs utilisent encore `X-Employee-Id` comme paramètre métier. Cet en-tête est fourni par le client et ne prouve pas son identité.
 
 ## Technologies utilisées
 
@@ -55,7 +55,8 @@ L’application suit une architecture en couches organisée dans ~~~ma.atlasrh~~
 | ~~~repository~~~ | Accès aux données avec Spring Data JPA |
 | ~~~service~~~ | Règles métier et transactions |
 | ~~~exception~~~ | Exceptions métier et gestionnaire global des erreurs |
-| ~~~config~~~ | Configuration OpenAPI |
+| ~~~config~~~ | Configuration OpenAPI et Spring Security |
+| `security` | Émission et validation des JWT, gestion des erreurs d’authentification |
 
 Les contrôleurs ne retournent pas directement les entités JPA : les réponses sont exposées au moyen de DTO.
 
@@ -100,6 +101,30 @@ Cloner le projet puis se placer à sa racine :
 git clone <URL_DU_DEPOT>
 cd atlasrh
 ~~~
+
+### Clé et durée de validité des JWT
+
+Définir ces variables dans le processus qui démarre l’application. Docker Compose les transmet au service `app`.
+
+| Variable | Valeur attendue |
+| --- | --- |
+| `JWT_SECRET_BASE64` | Obligatoire. Clé aléatoire d’au moins 32 octets encodée en Base64. Le démarrage échoue si la clé manque, est mal encodée ou trop courte. |
+| `JWT_TTL` | Durée de validité en secondes entières positives, avec une unité, par exemple `900s` ou `15m`. Par défaut `15m`. |
+
+Pour une session de développement, générer une clé dans le terminal qui lancera Maven ou Docker Compose.
+
+~~~powershell
+$key = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($key)
+$rng.Dispose()
+$env:JWT_SECRET_BASE64 = [Convert]::ToBase64String($key)
+~~~
+
+Sous Bash avec OpenSSL, utiliser `export JWT_SECRET_BASE64="$(openssl rand -base64 32)"`.
+En déploiement, injecter la clé depuis un gestionnaire de secrets. Les instances d’un même environnement doivent partager la même clé. Son remplacement invalide les jetons existants. Ne jamais versionner ni journaliser la clé ou les jetons.
+
+### Base de données
 
 La configuration par défaut est définie dans ~~~src/main/resources/application.yaml~~~ :
 
@@ -170,7 +195,20 @@ Après le démarrage de l’application :
 
 ## Endpoints REST
 
-Toutes les réponses sont des DTO. Les endpoints marqués avec ~~~X-Employee-Id~~~ nécessitent cet en-tête, car aucun mécanisme d’authentification n’est configuré dans le projet.
+### Authentification
+
+Les routes `/api/auth/**`, Swagger, les spécifications OpenAPI et `/error` restent publiques. Pour les autres routes, envoyer le jeton à chaque requête via HTTPS.
+
+~~~http
+GET /api/departments HTTP/1.1
+Authorization: Bearer <jeton>
+~~~
+
+Après vérification des identifiants, le code de connexion peut appeler `jwtService.generateToken(employee)` avec l’employé authentifié. Seule l’inscription `POST /api/auth/register` est actuellement exposée sous `/api/auth`. Elle ne délivre aucun jeton.
+
+`JwtService` signe en HS256 et implémente le `JwtDecoder` du filtre Bearer de Spring Security. Le jeton contient l’identifiant employé dans `sub`, le rôle applicatif unique dans `role` (`RH`, `MANAGER`, `EMPLOYEE`), les dates `iat` et `exp`, l’émetteur `iss=atlasrh` et le destinataire `aud=atlasrh-api`. Spring convertit ce rôle en autorité `ROLE_<rôle>`.
+
+Sur une route protégée, un jeton absent, mal formé, expiré, mal signé ou dont les claims sont invalides entraîne une réponse JSON `401 Unauthorized`. Les routes marquées `X-Employee-Id` demandent encore cet en-tête en plus du JWT.
 
 ### Départements
 
@@ -305,6 +343,7 @@ atlasrh/
 │   │   │   ├── exception/
 │   │   │   ├── mapper/
 │   │   │   ├── repository/
+│   │   │   ├── security/
 │   │   │   └── service/
 │   │   └── resources/
 │   │       ├── application.yaml
@@ -322,7 +361,7 @@ Exécuter les tests avec Maven :
 ./mvnw test
 ~~~
 
-Les tests nécessitent une configuration PostgreSQL accessible avec les paramètres définis dans ~~~application.yaml~~~ sauf surcharge par variables d’environnement.
+Les tests d’intégration utilisent H2 et une clé JWT temporaire. Aucune clé de production n’est nécessaire. Pour exécuter uniquement les tests JWT et ceux de la chaîne de sécurité, lancer `./mvnw "-Dtest=JwtServiceTest,SecurityConfigIntegrationTest" test`.
 
 ## Auteur
 
