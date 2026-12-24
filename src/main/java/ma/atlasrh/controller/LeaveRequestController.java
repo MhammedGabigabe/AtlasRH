@@ -1,7 +1,5 @@
 package ma.atlasrh.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import ma.atlasrh.dto.request.LeaveRequestCreateRequest;
 import ma.atlasrh.dto.request.LeaveRequestDecisionRequest;
@@ -16,6 +14,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/leave-requests")
-@Tag(name = "Demandes de congé")
 public class LeaveRequestController {
 
         private final LeaveRequestService leaveRequestService;
@@ -38,7 +36,7 @@ public class LeaveRequestController {
         }
 
         @PostMapping
-        @Operation(summary = "Créer une demande de congé", description = "L'employé est identifié par le JWT.")
+        @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
         public ResponseEntity<LeaveRequestResponse> create(
                         @AuthenticationPrincipal(expression = "id") Long employeeId,
                         @Valid @RequestBody LeaveRequestCreateRequest request) {
@@ -47,7 +45,7 @@ public class LeaveRequestController {
         }
 
         @GetMapping("/me")
-        @Operation(summary = "Consulter mes demandes de congé", description = "Retourne uniquement les demandes de l'employé identifié par le JWT, avec un filtre optionnel par statut.")
+        @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
         public Page<LeaveRequestResponse> findMine(
                         @AuthenticationPrincipal(expression = "id") Long employeeId,
                         @RequestParam(required = false) LeaveRequestStatus status,
@@ -56,7 +54,7 @@ public class LeaveRequestController {
         }
 
         @GetMapping("/team/pending")
-        @Operation(summary = "Consulter les demandes en attente de mon équipe", description = "Retourne uniquement les demandes EN_ATTENTE des employés rattachés au manager identifié par le JWT.")
+        @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
         public Page<LeaveRequestResponse> findPendingTeam(
                         @AuthenticationPrincipal(expression = "id") Long managerId,
                         @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
@@ -64,7 +62,7 @@ public class LeaveRequestController {
         }
 
         @PatchMapping("/{id}/cancel")
-        @Operation(summary = "Annuler une demande de congé", description = "Annule une demande appartenant à l'employé identifié par le JWT, uniquement si elle est EN_ATTENTE.")
+        @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
         public LeaveRequestResponse cancel(
                         @AuthenticationPrincipal(expression = "id") Long employeeId,
                         @PathVariable Long id) {
@@ -72,7 +70,7 @@ public class LeaveRequestController {
         }
 
         @PatchMapping("/{id}/approve")
-        @Operation(summary = "Approuver une demande de congé", description = "Approuve une demande EN_ATTENTE d'un employé rattaché au manager identifié par le JWT.")
+        @PreAuthorize("hasRole('MANAGER')")
         public LeaveRequestResponse approve(
                         @AuthenticationPrincipal(expression = "id") Long managerId,
                         @PathVariable Long id,
@@ -81,7 +79,7 @@ public class LeaveRequestController {
         }
 
         @PatchMapping("/{id}/reject")
-        @Operation(summary = "Refuser une demande de congé", description = "Refuse une demande EN_ATTENTE d'un employé rattaché au manager identifié par le JWT, avec un commentaire obligatoire.")
+        @PreAuthorize("hasRole('MANAGER')")
         public LeaveRequestResponse reject(
                         @AuthenticationPrincipal(expression = "id") Long managerId,
                         @PathVariable Long id,
