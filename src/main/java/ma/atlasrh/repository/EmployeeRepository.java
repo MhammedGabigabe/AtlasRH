@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByMatricule(String matricule);
@@ -14,6 +16,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     boolean existsByEmail(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    Optional<Employee> findByEmailIgnoreCase(String email);
 
     boolean existsByMatriculeAndIdNot(String matricule, Long id);
 

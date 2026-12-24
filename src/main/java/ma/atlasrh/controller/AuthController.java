@@ -1,7 +1,9 @@
 package ma.atlasrh.controller;
 
 import jakarta.validation.Valid;
+import ma.atlasrh.dto.request.LoginRequest;
 import ma.atlasrh.dto.request.RegisterRequest;
+import ma.atlasrh.dto.response.LoginResponse;
 import ma.atlasrh.dto.response.RegisterResponse;
 import ma.atlasrh.service.AuthService;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,11 @@ public class AuthController {
 
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 
     @PostMapping("/register")
