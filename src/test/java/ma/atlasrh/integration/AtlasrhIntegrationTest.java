@@ -84,6 +84,9 @@ class AtlasrhIntegrationTest {
         void shouldRefuseDepartmentDeletionWhenEmployeesExist() throws Exception {
                 String suffix = UUID.randomUUID().toString().substring(0, 8);
                 String email = register("IT-DEL-" + suffix, "delete-" + suffix + "@test.ma", "Integration41!");
+                Employee employee = employees.findByEmailIgnoreCase(email).orElseThrow();
+                employee.setRole(Role.ADMIN);
+                employees.saveAndFlush(employee);
                 String token = login(email, "Integration41!");
                 mvc.perform(delete("/api/departments/1").header("Authorization", "Bearer " + token))
                                 .andExpect(status().isConflict())

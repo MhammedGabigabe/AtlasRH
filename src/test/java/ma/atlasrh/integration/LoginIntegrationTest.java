@@ -63,7 +63,8 @@ class LoginIntegrationTest {
         assertEquals("EMPLOYEE", jwt.getClaimAsString(JwtService.ROLE_CLAIM));
         mvc.perform(get("/api/departments")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/departments").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
     }
 
     @Test

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/departments")
+@PreAuthorize("hasRole('ADMIN')")
 public class DepartmentController {
 
     private final DepartmentService departmentService;
@@ -31,7 +32,6 @@ public class DepartmentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DepartmentResponse> create(@Valid @RequestBody DepartmentRequest request) {
         DepartmentResponse response = departmentService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);

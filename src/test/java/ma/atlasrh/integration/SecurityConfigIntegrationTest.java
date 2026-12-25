@@ -56,16 +56,28 @@ class SecurityConfigIntegrationTest {
     JwtService jwtService;
 
     @Test
-    void shouldAuthenticateEmployeeAndMapRoleForThisRequestOnly() throws Exception {
+    void shouldRejectNonAdminRoleForProtectedController() throws Exception {
         Employee employee = new Employee();
         employee.setId(15L);
         employee.setRole(Role.MANAGER);
         String token = jwtService.generateToken(employee);
 
         mvc.perform(get("/api/departments").header(AUTHORIZATION, "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(authenticated().withAuthenticationName("15").withRoles("MANAGER"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
         mvc.perform(get("/api/departments")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldAllowAdminRoleForProtectedController() throws Exception {
+        Employee employee = new Employee();
+        employee.setId(16L);
+        employee.setRole(Role.ADMIN);
+        String token = jwtService.generateToken(employee);
+
+        mvc.perform(get("/api/departments").header(AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(authenticated().withAuthenticationName("16").withRoles("ADMIN"));
     }
 
     @ParameterizedTest
