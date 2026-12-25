@@ -6,6 +6,7 @@ import ma.atlasrh.dto.response.ContractResponse;
 import ma.atlasrh.service.ContractService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +28,7 @@ public class ContractController {
     }
 
     @PostMapping("/employees/{employeeId}/contracts")
+    @PreAuthorize("hasRole('RH')")
     public ResponseEntity<ContractResponse> create(@PathVariable Long employeeId,
                                                    @Valid @RequestBody ContractRequest request) {
         ContractResponse response = contractService.create(employeeId, request);
@@ -34,11 +36,13 @@ public class ContractController {
     }
 
     @PutMapping("/contracts/{contractId}/terminate")
+    @PreAuthorize("hasRole('RH')")
     public ContractResponse terminate(@PathVariable Long contractId) {
         return contractService.terminate(contractId);
     }
 
     @GetMapping("/employees/{employeeId}/contracts")
+    @PreAuthorize("hasRole('RH')")
     public List<ContractResponse> getHistory(@PathVariable Long employeeId) {
         return contractService.getHistory(employeeId);
     }
