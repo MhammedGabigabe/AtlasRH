@@ -7,6 +7,8 @@ import ma.atlasrh.service.ContractService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,10 +31,19 @@ public class ContractController {
 
     @PostMapping("/employees/{employeeId}/contracts")
     @PreAuthorize("hasRole('RH')")
-    public ResponseEntity<ContractResponse> create(@PathVariable Long employeeId,
+    public ResponseEntity<ContractResponse> create(@AuthenticationPrincipal Jwt jwt,
+                                                   @PathVariable Long employeeId,
                                                    @Valid @RequestBody ContractRequest request) {
+        authenticatedRhId(jwt);
         ContractResponse response = contractService.create(employeeId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    private Long authenticatedRhId(Jwt jwt) {
+        if (jwt == null || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
+            throw new IllegalStateException("L'identifiant du RH authentifié est manquant.");
+        }
+        return Long.valueOf(jwt.getSubject());
     }
 
     @PutMapping("/contracts/{contractId}/terminate")
