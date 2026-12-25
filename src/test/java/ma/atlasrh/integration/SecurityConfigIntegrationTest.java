@@ -105,7 +105,7 @@ class SecurityConfigIntegrationTest {
         expectUnauthorized("Bearer " + sign(validClaims().subject("abc"), KEY));
         expectUnauthorized("Bearer " + sign(validClaims().subject("0"), KEY));
         expectUnauthorized("Bearer " + sign(validClaims().subject("015"), KEY));
-        expectUnauthorized("Bearer " + sign(validClaims().claim("role", "ADMIN"), KEY));
+        expectUnauthorized("Bearer " + sign(validClaims().claim("role", "UNKNOWN"), KEY));
         expectUnauthorized("Bearer " + sign(validClaims().claim("role", List.of("RH")), KEY));
         expectUnauthorized("Bearer " + sign(validClaims().issuer("another-issuer"), KEY));
         expectUnauthorized("Bearer " + sign(validClaims().audience(List.of("another-api")), KEY));
