@@ -11,7 +11,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -51,7 +50,7 @@ public class LeaveRequestController {
         public Page<LeaveRequestResponse> findMine(
                         @AuthenticationPrincipal Jwt jwt,
                         @RequestParam(required = false) LeaveRequestStatus status,
-                        @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
+                        @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
                 Long employeeId = employeeId(jwt);
                 return leaveRequestService.findMine(employeeId, status, pageable);
         }
@@ -60,7 +59,7 @@ public class LeaveRequestController {
         @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
         public Page<LeaveRequestResponse> findPendingTeam(
                         @AuthenticationPrincipal Jwt jwt,
-                        @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
+                        @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
                 Long managerId = employeeId(jwt);
                 return leaveRequestService.findPendingTeam(managerId, pageable);
         }

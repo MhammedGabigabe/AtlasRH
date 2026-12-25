@@ -8,7 +8,6 @@ import ma.atlasrh.dto.response.EmployeeSeniorityResponse;
 import ma.atlasrh.service.EmployeeService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -59,7 +58,7 @@ public class EmployeeController {
     public Page<EmployeeResponse> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long departmentId,
-            @ParameterObject @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
+            @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
         return employeeService.search(search, departmentId, pageable);
     }
 
@@ -74,7 +73,7 @@ public class EmployeeController {
     @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     public Page<EmployeeResponse> getTeam(
             @AuthenticationPrincipal Jwt jwt,
-            @ParameterObject @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
+            @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
         return employeeService.getTeam(employeeId(jwt), pageable);
     }
 
