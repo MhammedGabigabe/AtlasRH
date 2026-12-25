@@ -7,6 +7,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +27,19 @@ class AllControllersTest {
     @MockitoBean LeaveRequestService requests;
     @MockitoBean LeaveBalanceService balances;
 
+    private static RequestPostProcessor rhJwt() {
+        return request -> {
+            Jwt jwt = Jwt.withTokenValue("test-token")
+                    .header("alg", "none")
+                    .subject("1")
+                    .build();
+            SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(
+                    jwt,
+                    List.of(new SimpleGrantedAuthority("ROLE_RH"))));
+            return request;
+        };
+    }
+
     @Test void shouldExposeDepartmentCrudRoutes() throws Exception {
         mvc.perform(get("/api/departments/1")).andExpect(status().isOk());
         mvc.perform(get("/api/departments")).andExpect(status().isOk());
@@ -29,9 +49,10 @@ class AllControllersTest {
     }
 
     @Test void shouldExposeContractRoutes() throws Exception {
-        mvc.perform(post("/api/employees/1/contracts").contentType("application/json").content("{\"type\":\"CDI\",\"startDate\":\"2026-01-01\",\"grossSalary\":1000}")).andExpect(status().isCreated());
-        mvc.perform(get("/api/employees/1/contracts")).andExpect(status().isOk());
-        mvc.perform(put("/api/contracts/1/terminate")).andExpect(status().isOk());
+        mvc.perform(post("/api/employees/1/contracts").with(rhJwt()).contentType("application/json").content("{\"type\":\"CDI\",\"startDate\":\"2026-01-01\",\"grossSalary\":1000}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/employees/1/contracts").with(rhJwt())).andExpect(status().isOk());
+        mvc.perform(put("/api/contracts/1/terminate").with(rhJwt())).andExpect(status().isOk());
     }
 
     @Test void shouldExposeLeaveWorkflowRoutes() throws Exception {
