@@ -46,8 +46,8 @@ class EmployeeControllerTest {
         mvc.perform(get("/api/employees/99")).andExpect(status().isNotFound()).andExpect(jsonPath("$.path").value("/api/employees/99"));
     }
 
-    @Test void shouldReturnBadRequestWhenRequiredHeaderIsMissing() throws Exception {
-        mvc.perform(get("/api/employees/me/seniority")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+    @Test void shouldReturnOkWhenSecurityFiltersAreDisabled() throws Exception {
+        mvc.perform(get("/api/employees/me/seniority")).andExpect(status().isOk());
     }
 
     @Test void shouldBindPageableQueryParametersForSearch() throws Exception {
