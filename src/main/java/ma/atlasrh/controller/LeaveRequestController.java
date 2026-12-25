@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,8 +39,9 @@ public class LeaveRequestController {
         @PostMapping
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
         public ResponseEntity<LeaveRequestResponse> create(
-                        @AuthenticationPrincipal(expression = "id") Long employeeId,
+                        @AuthenticationPrincipal Jwt jwt,
                         @Valid @RequestBody LeaveRequestCreateRequest request) {
+                Long employeeId = employeeId(jwt);
                 return ResponseEntity.status(HttpStatus.CREATED)
                                 .body(leaveRequestService.create(employeeId, request));
         }
@@ -47,44 +49,53 @@ public class LeaveRequestController {
         @GetMapping("/me")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
         public Page<LeaveRequestResponse> findMine(
-                        @AuthenticationPrincipal(expression = "id") Long employeeId,
+                        @AuthenticationPrincipal Jwt jwt,
                         @RequestParam(required = false) LeaveRequestStatus status,
                         @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
+                Long employeeId = employeeId(jwt);
                 return leaveRequestService.findMine(employeeId, status, pageable);
         }
 
         @GetMapping("/team/pending")
         @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
         public Page<LeaveRequestResponse> findPendingTeam(
-                        @AuthenticationPrincipal(expression = "id") Long managerId,
+                        @AuthenticationPrincipal Jwt jwt,
                         @ParameterObject @PageableDefault(size = 10, sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable) {
+                Long managerId = employeeId(jwt);
                 return leaveRequestService.findPendingTeam(managerId, pageable);
         }
 
         @PatchMapping("/{id}/cancel")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
         public LeaveRequestResponse cancel(
-                        @AuthenticationPrincipal(expression = "id") Long employeeId,
+                        @AuthenticationPrincipal Jwt jwt,
                         @PathVariable Long id) {
+                Long employeeId = employeeId(jwt);
                 return leaveRequestService.cancel(employeeId, id);
         }
 
         @PatchMapping("/{id}/approve")
         @PreAuthorize("hasRole('MANAGER')")
         public LeaveRequestResponse approve(
-                        @AuthenticationPrincipal(expression = "id") Long managerId,
+                        @AuthenticationPrincipal Jwt jwt,
                         @PathVariable Long id,
                         @Valid @RequestBody(required = false) LeaveRequestDecisionRequest decisionRequest) {
+                Long managerId = employeeId(jwt);
                 return leaveRequestService.approve(managerId, id, decisionRequest);
         }
 
         @PatchMapping("/{id}/reject")
         @PreAuthorize("hasRole('MANAGER')")
         public LeaveRequestResponse reject(
-                        @AuthenticationPrincipal(expression = "id") Long managerId,
+                        @AuthenticationPrincipal Jwt jwt,
                         @PathVariable Long id,
                         @Valid @RequestBody LeaveRequestRejectionRequest rejectionRequest) {
+                Long managerId = employeeId(jwt);
                 return leaveRequestService.reject(managerId, id, rejectionRequest);
+        }
+
+        private Long employeeId(Jwt jwt) {
+                return jwt == null ? null : Long.valueOf(jwt.getSubject());
         }
 
 }

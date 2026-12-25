@@ -69,7 +69,7 @@ class SecurityConfigIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Bearer", "Bearer ", "Bearer invalid", "Bearer a.b.c", "Bearer a b"})
+    @ValueSource(strings = { "Bearer", "Bearer ", "Bearer invalid", "Bearer a.b.c", "Bearer a b" })
     void shouldRejectMalformedAuthorization(String authorization) throws Exception {
         expectUnauthorized(authorization);
     }
@@ -95,7 +95,7 @@ class SecurityConfigIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"sub", "role", "iat", "exp", "iss", "aud"})
+    @ValueSource(strings = { "sub", "role", "iat", "exp", "iss", "aud" })
     void shouldRejectMissingRequiredClaim(String claim) throws Exception {
         expectUnauthorized("Bearer " + sign(validClaims().claims(values -> values.remove(claim)), KEY));
     }
@@ -149,8 +149,8 @@ class SecurityConfigIntegrationTest {
     @Test
     void shouldReturn401AndNotCsrf403WhenPostWithoutToken() throws Exception {
         mvc.perform(post("/api/departments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Test\"}"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Test\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
     }

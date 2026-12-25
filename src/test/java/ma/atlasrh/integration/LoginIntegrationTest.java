@@ -22,10 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Transactional
 class LoginIntegrationTest {
-    @Autowired MockMvc mvc;
-    @Autowired JwtService jwtService;
-    @Autowired EmployeeRepository employees;
-    @Autowired ObjectMapper json;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JwtService jwtService;
+    @Autowired
+    EmployeeRepository employees;
+    @Autowired
+    ObjectMapper json;
 
     @BeforeEach
     void register() throws Exception {
@@ -64,7 +68,7 @@ class LoginIntegrationTest {
 
     @Test
     void rejectsBothInvalidCredentialsWithSameMessage() throws Exception {
-        for (String email : new String[]{"aya10@example.org", "unknown@example.org"}) {
+        for (String email : new String[] { "aya10@example.org", "unknown@example.org" }) {
             login(email, "incorrect").andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.message").value("Identifiants incorrects."))
                     .andExpect(jsonPath("$.token").doesNotExist());

@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,9 +43,9 @@ public class EmployeeController {
 
     @PutMapping("/me")
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
-    public EmployeeResponse update(@AuthenticationPrincipal(expression = "id") Long authenticatedEmployeeId,
+    public EmployeeResponse update(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody EmployeeProfileUpdateRequest request) {
-        return employeeService.updateProfile(authenticatedEmployeeId, request);
+        return employeeService.updateProfile(employeeId(jwt), request);
     }
 
     @GetMapping("/{id}")
@@ -65,15 +66,19 @@ public class EmployeeController {
     @GetMapping("/me/seniority")
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
     public EmployeeSeniorityResponse getMySeniority(
-            @AuthenticationPrincipal(expression = "id") Long employeeId) {
-        return employeeService.getMySeniority(employeeId);
+            @AuthenticationPrincipal Jwt jwt) {
+        return employeeService.getMySeniority(employeeId(jwt));
     }
 
     @GetMapping("/me/team")
     @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     public Page<EmployeeResponse> getTeam(
-            @AuthenticationPrincipal(expression = "id") Long managerId,
+            @AuthenticationPrincipal Jwt jwt,
             @ParameterObject @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
-        return employeeService.getTeam(managerId, pageable);
+        return employeeService.getTeam(employeeId(jwt), pageable);
+    }
+
+    private Long employeeId(Jwt jwt) {
+        return jwt == null ? null : Long.valueOf(jwt.getSubject());
     }
 }
