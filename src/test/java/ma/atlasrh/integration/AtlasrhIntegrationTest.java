@@ -21,7 +21,6 @@ class AtlasrhIntegrationTest {
         MockMvc mvc;
 
         @Test
-        @Disabled
         void shouldCreateEmployeeLeaveRequestApproveAndReadBalance() throws Exception {
                 String employee = mvc.perform(post("/api/employees").contentType("application/json").content(
                                 "{\"matricule\":\"IT-EMP-1\",\"lastName\":\"Integration\",\"firstName\":\"Test\",\"email\":\"integration1@test.ma\",\"position\":\"Dev\",\"hireDate\":\"2020-01-01\",\"departmentId\":1,\"managerId\":1}"))
@@ -43,14 +42,14 @@ class AtlasrhIntegrationTest {
 
         @Test
 
-        @Disabled
+      
         void shouldRefuseDepartmentDeletionWhenEmployeesExist() throws Exception {
                 mvc.perform(delete("/api/departments/1")).andExpect(status().isConflict())
                                 .andExpect(jsonPath("$.status").value(409));
         }
 
         @Test
-        @Disabled
+        
         void shouldRejectDuplicateEmailAcrossAllLayers() throws Exception {
                 mvc.perform(post("/api/employees").contentType("application/json").content(
                                 "{\"matricule\":\"IT-EMP-2\",\"lastName\":\"Duplicate\",\"firstName\":\"Test\",\"email\":\"yassine.elamrani@atlasrh.ma\",\"position\":\"Dev\",\"hireDate\":\"2020-01-01\",\"departmentId\":1}"))
