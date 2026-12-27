@@ -6,16 +6,20 @@ import ma.atlasrh.dto.response.EmployeeResponse;
 import ma.atlasrh.dto.response.EmployeeSeniorityResponse;
 import ma.atlasrh.entity.Department;
 import ma.atlasrh.entity.Employee;
+import ma.atlasrh.enums.Role;
 import ma.atlasrh.exception.BadRequestException;
 import ma.atlasrh.exception.DuplicateResourceException;
 import ma.atlasrh.exception.ResourceNotFoundException;
 import ma.atlasrh.mapper.EmployeeMapper;
 import ma.atlasrh.repository.DepartmentRepository;
 import ma.atlasrh.repository.EmployeeRepository;
+import ma.atlasrh.security.CurrentEmployee;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +27,7 @@ import java.time.LocalDate;
 import java.time.Period;
 
 @Service
+@PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
 public class EmployeeService {
 
     private static final Logger log = LoggerFactory.getLogger(EmployeeService.class);
@@ -30,16 +35,20 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final EmployeeMapper employeeMapper;
+    private final CurrentEmployee currentEmployee;
 
     public EmployeeService(EmployeeRepository employeeRepository,
                            DepartmentRepository departmentRepository,
-                           EmployeeMapper employeeMapper) {
+                           EmployeeMapper employeeMapper,
+                           CurrentEmployee currentEmployee) {
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.employeeMapper = employeeMapper;
+        this.currentEmployee = currentEmployee;
     }
 
     @Transactional
+    @PreAuthorize("hasRole('RH')")
     public EmployeeResponse create(EmployeeRequest request) {
         checkDuplicateMatricule(request.matricule(), null);
         checkDuplicateEmail(request.email(), null);
@@ -58,6 +67,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('RH')")
     public EmployeeResponse update(Long id, EmployeeRequest request) {
         Employee employee = findEmployee(id);
 
@@ -82,7 +92,8 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeResponse updateProfile(Long id, EmployeeProfileUpdateRequest request) {
+    public EmployeeResponse updateProfile(EmployeeProfileUpdateRequest request) {
+        Long id = currentEmployee.id();
         Employee employee = findEmployee(id);
         checkDuplicateEmail(request.email(), id);
         employee.setLastName(request.lastName());
@@ -94,20 +105,28 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public EmployeeResponse getById(Long id) {
         Employee employee = findEmployee(id);
+        if (!canRead(employee)) {
+            throw new AccessDeniedException("Accès à cette fiche interdit.");
+        }
         return employeeMapper.toResponse(employee);
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     public Page<EmployeeResponse> search(String search, Long departmentId, Pageable pageable) {
         // PostgreSQL n'aime pas un paramètre null dans un LIKE : on utilise une chaîne vide.
         String searchTerm = search == null ? "" : search;
 
-        return employeeRepository.search(searchTerm, departmentId, pageable)
+        // Appliquer le périmètre avant la pagination, y compris pour le total des résultats.
+        Long managerId = currentEmployee.hasRole(Role.RH) ? null : currentEmployee.id();
+        return employeeRepository.search(searchTerm, departmentId, managerId, pageable)
                 .map(employeeMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
-    public Page<EmployeeResponse> getTeam(Long managerId, Pageable pageable) {
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
+    public Page<EmployeeResponse> getTeam(Pageable pageable) {
+        Long managerId = currentEmployee.id();
         if (!employeeRepository.existsById(managerId)) {
             throw new ResourceNotFoundException("Manager introuvable avec l'id " + managerId + ".");
         }
@@ -117,8 +136,8 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public EmployeeSeniorityResponse getMySeniority(Long employeeId) {
-        Employee employee = findEmployee(employeeId);
+    public EmployeeSeniorityResponse getMySeniority() {
+        Employee employee = findEmployee(currentEmployee.id());
         LocalDate today = LocalDate.now();
 
         if (employee.getHireDate().isAfter(today)) {
@@ -131,6 +150,13 @@ public class EmployeeService {
                 seniority.getYears(),
                 seniority.getMonths()
         );
+    }
+
+    private boolean canRead(Employee employee) {
+        Long viewerId = currentEmployee.id();
+        return viewerId.equals(employee.getId())
+                || currentEmployee.hasRole(Role.RH)
+                || (currentEmployee.hasRole(Role.MANAGER) && employee.isManagedBy(viewerId));
     }
 
     private Employee findEmployee(Long id) {

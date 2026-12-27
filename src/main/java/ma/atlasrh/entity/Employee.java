@@ -142,6 +142,11 @@ public class Employee {
         return manager;
     }
 
+    public boolean isManagedBy(Long managerId) {
+        return managerId != null && !managerId.equals(id)
+                && manager != null && managerId.equals(manager.getId());
+    }
+
     public void setManager(Employee manager) {
         this.manager = manager;
     }

@@ -17,12 +17,12 @@ class EmployeeRepositoryTest {
     @Autowired EmployeeRepository repository;
 
     @Test void shouldSearchByNameCaseInsensitively() {
-        Page<Employee> page = repository.search("NADIA", null, PageRequest.of(0, 10));
+        Page<Employee> page = repository.search("NADIA", null, null, PageRequest.of(0, 10));
         assertThat(page.getContent()).extracting(Employee::getMatricule).contains("EMP004");
     }
 
     @Test void shouldFilterByDepartmentAndPaginateSorted() {
-        Page<Employee> page = repository.search("", 1L, PageRequest.of(0, 2, Sort.by("lastName").ascending()));
+        Page<Employee> page = repository.search("", 1L, null, PageRequest.of(0, 2, Sort.by("lastName").ascending()));
         assertThat(page.getSize()).isEqualTo(2);
         assertThat(page.getContent()).allMatch(employee -> employee.getDepartment().getId().equals(1L));
         assertThat(page.getTotalElements()).isGreaterThanOrEqualTo(3);

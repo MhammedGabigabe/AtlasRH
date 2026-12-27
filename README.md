@@ -24,7 +24,7 @@ Les fonctionnalités actuellement implémentées sont les suivantes :
 - consultation du solde calculé pour chaque type de congé ;
 - gestion centralisée des erreurs et validation des données entrantes.
 
-Spring Security authentifie les requêtes protégées avec un JWT. Certains contrôleurs utilisent encore `X-Employee-Id` comme paramètre métier. Cet en-tête est fourni par le client et ne prouve pas son identité.
+Spring Security authentifie les requêtes protégées avec un JWT. Les services utilisent l’identité du contexte de sécurité. Voir les [règles d’accès par rôle](#règles-daccès-par-rôle).
 
 ## Technologies utilisées
 
@@ -241,15 +241,47 @@ Après le démarrage de l’application :
 Les routes `/api/auth/**`, Swagger, les spécifications OpenAPI et `/error` restent publiques. Pour les autres routes, envoyer le jeton à chaque requête via HTTPS.
 
 ~~~http
-GET /api/departments HTTP/1.1
+GET /api/leave-balances/me HTTP/1.1
 Authorization: Bearer <jeton>
 ~~~
 
-Après vérification des identifiants, le code de connexion peut appeler `jwtService.generateToken(employee)` avec l’employé authentifié. Seule l’inscription `POST /api/auth/register` est actuellement exposée sous `/api/auth`. Elle ne délivre aucun jeton.
+`POST /api/auth/register` crée un compte `EMPLOYEE`. Après vérification de l’adresse e-mail et du mot de passe, `POST /api/auth/login` renvoie le JWT dans le champ `token`.
 
-`JwtService` signe en HS256 et implémente le `JwtDecoder` du filtre Bearer de Spring Security. Le jeton contient l’identifiant employé dans `sub`, le rôle applicatif unique dans `role` (`RH`, `MANAGER`, `EMPLOYEE`), les dates `iat` et `exp`, l’émetteur `iss=atlasrh` et le destinataire `aud=atlasrh-api`. Spring convertit ce rôle en autorité `ROLE_<rôle>`.
+`JwtService` signe en HS256 et implémente le `JwtDecoder` du filtre Bearer de Spring Security. Le jeton contient l’identifiant employé dans `sub`, le rôle unique dans `role`, les dates `iat` et `exp`, l’émetteur `iss=atlasrh` et le destinataire `aud=atlasrh-api`. Spring convertit le rôle en autorité `ROLE_<rôle>`.
 
-Sur une route protégée, un jeton absent, mal formé, expiré, mal signé ou dont les claims sont invalides entraîne une réponse JSON `401 Unauthorized`. Les routes marquées `X-Employee-Id` demandent encore cet en-tête en plus du JWT.
+### Règles d’accès par rôle
+
+Toutes les routes du tableau commencent par `/api`. L’identité de la personne connectée provient du JWT validé. Un identifiant dans le chemin désigne la ressource à contrôler. L’en-tête `X-Employee-Id` et les identifiants envoyés pour tenter de changer d’utilisateur sont ignorés.
+
+| Opération | EMPLOYEE | MANAGER | RH |
+| --- | --- | --- | --- |
+| `GET /employees/{id}` | Sa fiche | Sa fiche et ses collaborateurs directs | Toutes les fiches |
+| `GET /employees` | Interdit | Collaborateurs directs | Tous les employés |
+| `GET /employees/me/team` | Interdit | Équipe directe | Équipe directe |
+| `POST /employees` | Interdit | Interdit | Autorisé |
+| `PUT /employees/me` | Son profil | Son profil | Son profil |
+| `GET /employees/me/seniority` et `GET /leave-balances/me` | Soi | Soi | Soi |
+| `POST /leave-requests` et `GET /leave-requests/me` | Ses demandes | Ses demandes | Ses demandes |
+| `PATCH /leave-requests/{id}/cancel` | Ses demandes en attente | Ses demandes en attente | Ses demandes en attente |
+| `GET /leave-requests/team/pending` | Interdit | Équipe directe | Équipe directe |
+| `PATCH /leave-requests/{id}/approve` et `/reject` | Interdit | Demandes en attente de son équipe directe | Interdit |
+| Création, historique et fin de contrat | Interdit | Interdit | Autorisé |
+| Départements | Interdit | Interdit | Interdit |
+
+Le rôle technique `ADMIN` conserve l’accès exclusif aux départements. Il ne donne aucun droit supplémentaire sur les fiches, contrats ou congés.
+
+L’équipe directe comprend les personnes dont le `manager_id` en base correspond à l’identifiant connecté. Partager un département ou superviser le responsable d’une personne ne suffit pas. Le filtre s’applique avant le calcul du nombre de résultats et la pagination. Une réaffectation change les droits du manager dès la requête suivante, même avec un JWT émis avant le changement.
+
+La mise à jour du profil accepte uniquement le nom, le prénom et l’adresse e-mail. Un manager ne peut ni modifier le profil d’un collaborateur, ni annuler sa demande, ni approuver sa propre demande. Les anciens chemins `PUT /api/employees/{id}` et `GET /api/employees/{id}/team` avec identifiant numérique renvoient 403 pour un utilisateur connecté. Utiliser les routes `/me` du tableau.
+
+| Réponse | Situation |
+| --- | --- |
+| `401 Unauthorized` | Jeton absent ou invalide sur une route protégée |
+| `403 Forbidden` | Rôle insuffisant, fiche hors périmètre ou demande appartenant à un tiers non autorisé |
+| `404 Not Found` | Ressource introuvable lors de la recherche par identifiant |
+| `409 Conflict` | Utilisateur habilité, mais opération incompatible avec le statut de la demande |
+
+Pour vérifier ces règles sur H2 avec des JWT signés, exécuter `./mvnw -Dtest=TeamAccessIntegrationTest test` ou `.\mvnw.cmd -Dtest=TeamAccessIntegrationTest test` sous Windows.
 
 ### Départements
 
@@ -266,11 +298,11 @@ Sur une route protégée, un jeton absent, mal formé, expiré, mal signé ou do
 | Méthode | Route | Description |
 | --- | --- | --- |
 | ~~~POST~~~ | ~~~/api/employees~~~ | Créer un employé |
-| ~~~PUT~~~ | ~~~/api/employees/{id}~~~ | Modifier un employé |
+| ~~~PUT~~~ | ~~~/api/employees/me~~~ | Modifier son profil |
 | ~~~GET~~~ | ~~~/api/employees/{id}~~~ | Consulter un employé |
 | ~~~GET~~~ | ~~~/api/employees~~~ | Rechercher des employés ; paramètres optionnels ~~~search~~~, ~~~departmentId~~~, ~~~page~~~, ~~~size~~~, ~~~sort~~~ |
-| ~~~GET~~~ | ~~~/api/employees/{id}/team~~~ | Consulter l’équipe d’un manager avec pagination |
-| ~~~GET~~~ | ~~~/api/employees/me/seniority~~~ | Calculer mon ancienneté ; en-tête ~~~X-Employee-Id~~~ requis |
+| ~~~GET~~~ | ~~~/api/employees/me/team~~~ | Consulter son équipe directe avec pagination |
+| ~~~GET~~~ | ~~~/api/employees/me/seniority~~~ | Calculer son ancienneté |
 
 ### Contrats
 
@@ -284,9 +316,9 @@ Sur une route protégée, un jeton absent, mal formé, expiré, mal signé ou do
 
 | Méthode | Route | Description |
 | --- | --- | --- |
-| ~~~POST~~~ | ~~~/api/leave-requests~~~ | Créer une demande ; en-tête ~~~X-Employee-Id~~~ requis |
+| ~~~POST~~~ | ~~~/api/leave-requests~~~ | Créer sa demande |
 | ~~~GET~~~ | ~~~/api/leave-requests/me~~~ | Consulter mes demandes ; filtre optionnel ~~~status~~~, pagination et tri |
-| ~~~GET~~~ | ~~~/api/leave-requests/team/pending~~~ | Consulter les demandes en attente de mon équipe ; en-tête ~~~X-Employee-Id~~~ requis |
+| ~~~GET~~~ | ~~~/api/leave-requests/team/pending~~~ | Consulter les demandes en attente de son équipe directe |
 | ~~~PATCH~~~ | ~~~/api/leave-requests/{id}/cancel~~~ | Annuler sa propre demande en attente |
 | ~~~PATCH~~~ | ~~~/api/leave-requests/{id}/approve~~~ | Approuver une demande de son équipe |
 | ~~~PATCH~~~ | ~~~/api/leave-requests/{id}/reject~~~ | Refuser une demande avec commentaire obligatoire |
@@ -308,7 +340,7 @@ Les statuts disponibles sont ~~~EN_ATTENTE~~~, ~~~APPROUVEE~~~, ~~~REFUSEE~~~ et
 
 | Méthode | Route | Description |
 | --- | --- | --- |
-| ~~~GET~~~ | ~~~/api/leave-balances/me~~~ | Calculer le solde de chaque type de congé ; en-tête ~~~X-Employee-Id~~~ requis |
+| ~~~GET~~~ | ~~~/api/leave-balances/me~~~ | Calculer son solde pour chaque type de congé |
 
 Le solde est calculé à partir des jours annuels du type de congé et des demandes approuvées de l’année courante. Aucun solde restant n’est stocké comme donnée persistante.
 

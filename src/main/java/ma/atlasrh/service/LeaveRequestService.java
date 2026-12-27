@@ -15,6 +15,9 @@ import ma.atlasrh.mapper.LeaveRequestMapper;
 import ma.atlasrh.repository.EmployeeRepository;
 import ma.atlasrh.repository.LeaveRequestRepository;
 import ma.atlasrh.repository.LeaveTypeRepository;
+import ma.atlasrh.security.CurrentEmployee;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +29,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 @Service
+@PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
 public class LeaveRequestService {
 
     private static final Set<LeaveRequestStatus> ACTIVE_STATUSES =
@@ -35,19 +39,23 @@ public class LeaveRequestService {
     private final LeaveTypeRepository leaveTypeRepository;
     private final EmployeeRepository employeeRepository;
     private final LeaveRequestMapper leaveRequestMapper;
+    private final CurrentEmployee currentEmployee;
 
     public LeaveRequestService(LeaveRequestRepository leaveRequestRepository,
                                LeaveTypeRepository leaveTypeRepository,
                                EmployeeRepository employeeRepository,
-                               LeaveRequestMapper leaveRequestMapper) {
+                               LeaveRequestMapper leaveRequestMapper,
+                               CurrentEmployee currentEmployee) {
         this.leaveRequestRepository = leaveRequestRepository;
         this.leaveTypeRepository = leaveTypeRepository;
         this.employeeRepository = employeeRepository;
         this.leaveRequestMapper = leaveRequestMapper;
+        this.currentEmployee = currentEmployee;
     }
 
     @Transactional
-    public LeaveRequestResponse create(Long employeeId, LeaveRequestCreateRequest request) {
+    public LeaveRequestResponse create(LeaveRequestCreateRequest request) {
+        Long employeeId = currentEmployee.id();
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Employé introuvable avec l'id " + employeeId + "."));
@@ -85,9 +93,8 @@ public class LeaveRequestService {
     }
 
     @Transactional(readOnly = true)
-    public Page<LeaveRequestResponse> findMine(Long employeeId,
-                                               LeaveRequestStatus status,
-                                               Pageable pageable) {
+    public Page<LeaveRequestResponse> findMine(LeaveRequestStatus status, Pageable pageable) {
+        Long employeeId = currentEmployee.id();
         if (!employeeRepository.existsById(employeeId)) {
             throw new ResourceNotFoundException(
                     "Employé introuvable avec l'id " + employeeId + ".");
@@ -101,7 +108,9 @@ public class LeaveRequestService {
     }
 
     @Transactional(readOnly = true)
-    public Page<LeaveRequestResponse> findPendingTeam(Long managerId, Pageable pageable) {
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
+    public Page<LeaveRequestResponse> findPendingTeam(Pageable pageable) {
+        Long managerId = currentEmployee.id();
         if (!employeeRepository.existsById(managerId)) {
             throw new ResourceNotFoundException(
                     "Manager introuvable avec l'id " + managerId + ".");
@@ -113,13 +122,13 @@ public class LeaveRequestService {
     }
 
     @Transactional
-    public LeaveRequestResponse cancel(Long employeeId, Long leaveRequestId) {
+    public LeaveRequestResponse cancel(Long leaveRequestId) {
         LeaveRequest leaveRequest = leaveRequestRepository.findById(leaveRequestId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Demande de congé introuvable avec l'id " + leaveRequestId + "."));
 
-        if (!leaveRequest.getEmployee().getId().equals(employeeId)) {
-            throw new ConflictException("Seul le propriétaire de la demande peut l'annuler.");
+        if (!currentEmployee.id().equals(leaveRequest.getEmployee().getId())) {
+            throw new AccessDeniedException("Seul le propriétaire de la demande peut l'annuler.");
         }
 
         if (leaveRequest.getStatus() != LeaveRequestStatus.EN_ATTENTE) {
@@ -132,23 +141,22 @@ public class LeaveRequestService {
     }
 
     @Transactional
-    public LeaveRequestResponse approve(Long managerId,
-                                        Long leaveRequestId,
+    @PreAuthorize("hasRole('MANAGER')")
+    public LeaveRequestResponse approve(Long leaveRequestId,
                                         LeaveRequestDecisionRequest decisionRequest) {
         String comment = decisionRequest == null ? null : decisionRequest.managerComment();
-        return decide(managerId, leaveRequestId, LeaveRequestStatus.APPROUVEE, comment);
+        return decide(leaveRequestId, LeaveRequestStatus.APPROUVEE, comment);
     }
 
     @Transactional
-    public LeaveRequestResponse reject(Long managerId,
-                                      Long leaveRequestId,
+    @PreAuthorize("hasRole('MANAGER')")
+    public LeaveRequestResponse reject(Long leaveRequestId,
                                       LeaveRequestRejectionRequest rejectionRequest) {
-        return decide(managerId, leaveRequestId, LeaveRequestStatus.REFUSEE,
+        return decide(leaveRequestId, LeaveRequestStatus.REFUSEE,
                 rejectionRequest.comment());
     }
 
-    private LeaveRequestResponse decide(Long managerId,
-                                        Long leaveRequestId,
+    private LeaveRequestResponse decide(Long leaveRequestId,
                                         LeaveRequestStatus decision,
                                         String comment) {
         LeaveRequest leaveRequest = leaveRequestRepository.findById(leaveRequestId)
@@ -156,8 +164,8 @@ public class LeaveRequestService {
                         "Demande de congé introuvable avec l'id " + leaveRequestId + "."));
 
         Employee employee = leaveRequest.getEmployee();
-        if (employee.getManager() == null || !employee.getManager().getId().equals(managerId)) {
-            throw new ConflictException("Le manager n'est pas responsable de cet employé.");
+        if (!employee.isManagedBy(currentEmployee.id())) {
+            throw new AccessDeniedException("Le manager n'est pas responsable de cet employé.");
         }
 
         if (leaveRequest.getStatus() != LeaveRequestStatus.EN_ATTENTE) {

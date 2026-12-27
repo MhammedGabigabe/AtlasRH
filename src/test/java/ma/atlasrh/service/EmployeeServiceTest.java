@@ -3,12 +3,14 @@ package ma.atlasrh.service;
 import ma.atlasrh.dto.request.EmployeeRequest;
 import ma.atlasrh.entity.Department;
 import ma.atlasrh.entity.Employee;
+import ma.atlasrh.enums.Role;
 import ma.atlasrh.exception.BadRequestException;
 import ma.atlasrh.exception.DuplicateResourceException;
 import ma.atlasrh.exception.ResourceNotFoundException;
 import ma.atlasrh.mapper.EmployeeMapper;
 import ma.atlasrh.repository.DepartmentRepository;
 import ma.atlasrh.repository.EmployeeRepository;
+import ma.atlasrh.security.CurrentEmployee;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,7 +24,6 @@ import org.springframework.data.domain.PageRequest;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +31,7 @@ class EmployeeServiceTest {
     @Mock EmployeeRepository employees;
     @Mock DepartmentRepository departments;
     @Mock EmployeeMapper mapper;
+    @Mock CurrentEmployee currentEmployee;
     @InjectMocks EmployeeService service;
 
     private EmployeeRequest request(Long managerId) {
@@ -73,13 +75,31 @@ class EmployeeServiceTest {
         assertThatThrownBy(() -> service.getById(99L)).isInstanceOf(ResourceNotFoundException.class);
     }
 
-    @Test void shouldFindTeamAndSearchEmployees() {
-        when(employees.existsById(1L)).thenReturn(true); when(employees.findByManagerId(anyLong(), any())).thenReturn(new PageImpl<>(java.util.List.of())); when(employees.search(anyString(), any(), any())).thenReturn(new PageImpl<>(java.util.List.of()));
-        service.getTeam(1L, PageRequest.of(0, 10)); service.search(null, null, PageRequest.of(0, 10)); verify(employees).search("", null, PageRequest.of(0, 10));
+    @Test void shouldRestrictManagerSearchAndTeamToCurrentId() {
+        var page = PageRequest.of(0, 10);
+        when(currentEmployee.id()).thenReturn(1L);
+        when(employees.existsById(1L)).thenReturn(true);
+        when(employees.findByManagerId(1L, page)).thenReturn(new PageImpl<>(java.util.List.of()));
+        when(employees.search("", null, 1L, page)).thenReturn(new PageImpl<>(java.util.List.of()));
+
+        service.getTeam(page);
+        service.search(null, null, page);
+
+        verify(employees).findByManagerId(1L, page);
+        verify(employees).search("", null, 1L, page);
+    }
+
+    @Test void shouldKeepGlobalSearchForRh() {
+        var page = PageRequest.of(0, 10);
+        when(currentEmployee.hasRole(Role.RH)).thenReturn(true);
+        when(employees.search("Nom", 3L, null, page)).thenReturn(new PageImpl<>(java.util.List.of()));
+        service.search("Nom", 3L, page);
+        verify(employees).search("Nom", 3L, null, page);
     }
 
     @Test void shouldReturnSeniorityForPastHireDate() {
         Employee e = new Employee(); e.setHireDate(LocalDate.now().minusYears(2)); when(employees.findById(1L)).thenReturn(Optional.of(e));
-        org.assertj.core.api.Assertions.assertThat(service.getMySeniority(1L).years()).isEqualTo(2);
+        when(currentEmployee.id()).thenReturn(1L);
+        org.assertj.core.api.Assertions.assertThat(service.getMySeniority().years()).isEqualTo(2);
     }
 }
