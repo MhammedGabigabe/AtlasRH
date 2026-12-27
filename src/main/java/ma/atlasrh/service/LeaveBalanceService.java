@@ -8,6 +8,8 @@ import ma.atlasrh.mapper.LeaveBalanceMapper;
 import ma.atlasrh.repository.EmployeeRepository;
 import ma.atlasrh.repository.LeaveRequestRepository;
 import ma.atlasrh.repository.LeaveTypeRepository;
+import ma.atlasrh.security.CurrentEmployee;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,19 +23,24 @@ public class LeaveBalanceService {
     private final LeaveTypeRepository leaveTypeRepository;
     private final LeaveRequestRepository leaveRequestRepository;
     private final LeaveBalanceMapper leaveBalanceMapper;
+    private final CurrentEmployee currentEmployee;
 
     public LeaveBalanceService(EmployeeRepository employeeRepository,
                                LeaveTypeRepository leaveTypeRepository,
                                LeaveRequestRepository leaveRequestRepository,
-                               LeaveBalanceMapper leaveBalanceMapper) {
+                               LeaveBalanceMapper leaveBalanceMapper,
+                               CurrentEmployee currentEmployee) {
         this.employeeRepository = employeeRepository;
         this.leaveTypeRepository = leaveTypeRepository;
         this.leaveRequestRepository = leaveRequestRepository;
         this.leaveBalanceMapper = leaveBalanceMapper;
+        this.currentEmployee = currentEmployee;
     }
 
     @Transactional(readOnly = true)
-    public List<LeaveBalanceResponse> findMine(Long employeeId) {
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
+    public List<LeaveBalanceResponse> findMine() {
+        Long employeeId = currentEmployee.id();
         if (!employeeRepository.existsById(employeeId)) {
             throw new ResourceNotFoundException(
                     "Employé introuvable avec l'id " + employeeId + ".");

@@ -32,8 +32,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             WHERE (LOWER(e.lastName) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(e.firstName) LIKE LOWER(CONCAT('%', :search, '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
+              AND (:managerId IS NULL OR e.manager.id = :managerId)
             """)
     Page<Employee> search(@Param("search") String search,
                           @Param("departmentId") Long departmentId,
+                          @Param("managerId") Long managerId,
                           Pageable pageable);
 }

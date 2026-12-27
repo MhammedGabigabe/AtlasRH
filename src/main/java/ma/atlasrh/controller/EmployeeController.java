@@ -11,9 +11,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,27 +31,22 @@ public class EmployeeController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('RH')")
     public ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request) {
         EmployeeResponse response = employeeService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/me")
-    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
-    public EmployeeResponse update(@AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody EmployeeProfileUpdateRequest request) {
-        return employeeService.updateProfile(employeeId(jwt), request);
+    public EmployeeResponse update(@Valid @RequestBody EmployeeProfileUpdateRequest request) {
+        return employeeService.updateProfile(request);
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
     public EmployeeResponse getById(@PathVariable Long id) {
         return employeeService.getById(id);
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     public Page<EmployeeResponse> search(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Long departmentId,
@@ -63,21 +55,13 @@ public class EmployeeController {
     }
 
     @GetMapping("/me/seniority")
-    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER', 'RH')")
-    public EmployeeSeniorityResponse getMySeniority(
-            @AuthenticationPrincipal Jwt jwt) {
-        return employeeService.getMySeniority(employeeId(jwt));
+    public EmployeeSeniorityResponse getMySeniority() {
+        return employeeService.getMySeniority();
     }
 
     @GetMapping("/me/team")
-    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
     public Page<EmployeeResponse> getTeam(
-            @AuthenticationPrincipal Jwt jwt,
             @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
-        return employeeService.getTeam(employeeId(jwt), pageable);
-    }
-
-    private Long employeeId(Jwt jwt) {
-        return jwt == null ? null : Long.valueOf(jwt.getSubject());
+        return employeeService.getTeam(pageable);
     }
 }
